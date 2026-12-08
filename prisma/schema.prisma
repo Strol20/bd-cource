@@ -58,6 +58,7 @@ model doctors {
   phone              String               @unique @db.VarChar(20)
   appointments       appointments[]
   doctor_departments doctor_departments[]
+  deleted_at    DateTime?
 }
 
 model patients {
@@ -68,6 +69,7 @@ model patients {
   phone         String         @unique @db.VarChar(20)
   email         String         @unique @db.VarChar(100)
   appointments  appointments[]
+  deleted_at    DateTime?
 }
 
 model treatments {
