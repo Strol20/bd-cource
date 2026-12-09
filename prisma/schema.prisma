@@ -23,6 +23,9 @@ model appointments {
 
   @@unique([doctor_id, appointment_date])
   @@unique([patient_id, appointment_date])
+
+  @@index([appointment_date])
+  @@index([status, appointment_date])
 }
 
 model review {
@@ -31,6 +34,7 @@ model review {
   rating         Int
   comment        String?
   appointments   appointments @relation(fields: [appointment_id], references: [appointment_id])
+  @@index([appointment_id])
 }
 
 model departments {
@@ -48,6 +52,7 @@ model doctor_departments {
   doctors       doctors     @relation(fields: [doctor_id], references: [doctor_id], onDelete: NoAction, onUpdate: NoAction)
 
   @@id([doctor_id, department_id])
+  @@index([department_id])
 }
 
 model doctors {
@@ -59,6 +64,8 @@ model doctors {
   appointments       appointments[]
   doctor_departments doctor_departments[]
   deleted_at    DateTime?
+
+  @@index([specialization]) 
 }
 
 model patients {
@@ -70,6 +77,8 @@ model patients {
   email         String         @unique @db.VarChar(100)
   appointments  appointments[]
   deleted_at    DateTime?
+
+  @@index([last_name, first_name])
 }
 
 model treatments {
@@ -78,4 +87,6 @@ model treatments {
   type           String       @db.VarChar(100)
   status         String       @db.VarChar(50)
   appointments   appointments @relation(fields: [appointment_id], references: [appointment_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([appointment_id])
 }
