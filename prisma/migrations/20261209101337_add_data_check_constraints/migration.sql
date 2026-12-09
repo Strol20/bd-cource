@@ -6,11 +6,11 @@ ALTER TABLE "appointments"
   EXCLUDE USING gist (
     doctor_id WITH =,
     tsrange(appointment_date, appointment_end) WITH &&
-  ) WHERE (status <> 'cancelled');
+  ) WHERE (status <> 'Скасовано');
 
 ALTER TABLE "appointments"
   ADD CONSTRAINT excl_patient_no_overlap
   EXCLUDE USING gist (
     patient_id WITH =,
     tsrange(appointment_date, appointment_end) WITH &&
-  ) WHERE (status <> 'cancelled');
+  ) WHERE (status <> 'Скасовано');
