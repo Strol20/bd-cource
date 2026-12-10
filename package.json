@@ -18,9 +18,14 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "seed": "tsx src/seed.js",
+    "check": "tsx src/check.js",
+    "test": "vitest run"
   },
   "dependencies": {
     "prisma": "^6.19.3"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }
