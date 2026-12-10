@@ -1,19 +1,19 @@
 export class ConflictError extends Error {
-  constructor(message: string) {
+  constructor(message) {
     super(message);
     this.name = "ConflictError";
   }
 }
 
 export class NotFoundError extends Error {
-  constructor(message: string) {
+  constructor(message) {
     super(message);
     this.name = "NotFoundError";
   }
 }
 
 export class ValidationError extends Error {
-  constructor(message: string) {
+  constructor(message) {
     super(message);
     this.name = "ValidationError";
   }
