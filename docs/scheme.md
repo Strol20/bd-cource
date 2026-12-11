@@ -47,7 +47,6 @@ erDiagram
         int treatment_id PK
         int appointment_id FK
         string type
-        string details
         string status
     }
 
@@ -123,7 +122,6 @@ erDiagram
 | treatment_id | SERIAL | PK, ідентифікатор лікування |
 | appointment_id | INTEGER | FK → appointments.appointment_id |
 | type | VARCHAR(100) | тип лікування |
-| details | TEXT | NULL, подробиці |
 | status | VARCHAR(50) | CHECK: `Заплановано`, `В процесі`, `Завершено`, `Скасовано` |
 
 ## Індекси
