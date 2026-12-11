@@ -20,12 +20,16 @@
   "scripts": {
     "seed": "tsx src/seed.js",
     "check": "tsx src/check.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "start": "tsx src/check.js"
   },
   "dependencies": {
+    "@prisma/client": "^6.19.3",
     "prisma": "^6.19.3"
   },
   "devDependencies": {
+    "dotenv": "^18.0.10",
+    "tsx": "^4.23.15",
     "vitest": "^5.1.2"
   }
 }
