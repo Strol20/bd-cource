@@ -14,11 +14,6 @@ function checkDetails(value) {
 
 const updateRules = {
   type: (v, f) => requireString(v, f, 100),
-  details: (v) => {
-    if (v !== null && typeof v !== "string") {
-      throw new ValidationError("details має бути рядком або null");
-    }
-  },
   status: (v) => {
     if (!STATUSES.includes(v)) throw new ValidationError("Некоректний статус лікування");
   },
@@ -39,10 +34,9 @@ export async function listTreatments(appointmentId) {
   return repo.listByAppointment(prisma, appointmentId);
 }
 
-export async function addTreatment(appointmentId, { type, details } = {}) {
+export async function addTreatment(appointmentId, { type } = {}) {
   requireId(appointmentId, "appointmentId");
   requireString(type, "type", 100);
-  checkDetails(details);
 
   return prisma.$transaction(async (tx) => {
     const [appointment] = await repo.lockAppointment(tx, appointmentId);
@@ -50,7 +44,7 @@ export async function addTreatment(appointmentId, { type, details } = {}) {
     if (appointment.status === "Скасовано") {
       throw new ConflictError("До скасованого прийому не можна додати лікування");
     }
-    return repo.insertTreatment(tx, { appointmentId, type, details });
+    return repo.insertTreatment(tx, { appointmentId, type });
   });
 }
 

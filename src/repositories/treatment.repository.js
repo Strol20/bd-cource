@@ -27,12 +27,11 @@ export function listByAppointment(db, appointmentId) {
   });
 }
 
-export function insertTreatment(db, { appointmentId, type, details }) {
+export function insertTreatment(db, { appointmentId, type }) {
   return db.treatments.create({
     data: {
       appointment_id: appointmentId,
       type,
-      details: details ?? null,
       status: "Заплановано",
     },
   });
