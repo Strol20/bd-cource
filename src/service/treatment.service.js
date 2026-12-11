@@ -6,12 +6,6 @@ import { pickValid, requireId, requireString } from "../utils/validators.js";
 const STATUSES = ["Заплановано", "В процесі", "Завершено", "Скасовано"];
 const FINAL = ["Завершено", "Скасовано"];
 
-function checkDetails(value) {
-  if (value !== null && value !== undefined && typeof value !== "string") {
-    throw new ValidationError("details має бути рядком або null");
-  }
-}
-
 const updateRules = {
   type: (v, f) => requireString(v, f, 100),
   status: (v) => {
