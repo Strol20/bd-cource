@@ -23,7 +23,7 @@
 
 1. **Клонуйте репозиторій та перейдіть у директорію проєкту:**
    ```powershell
-   git clone <URL-вашого-репозиторію>
+   git clone <URL-вашого-репозиторію-форку>
    cd bd-cource
    ```
 
@@ -97,10 +97,10 @@ npm test
 
 ```powershell
 # Приклад запуску інтеграційних тестів запису на прийом
-npx vitest run tests/service/appointment.service.test.js
+npx vitest run test/integration/appointment.service.test.js
 
 # Приклад запуску unit-тестів валідаторів
-npx vitest run tests/validators/validators.test.js
+npx vitest run test/unit/validators.test.js
 ```
 
 ---
