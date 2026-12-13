@@ -12,44 +12,67 @@
 
 ## Технологічний стек
 
-* **Мова програмування та середовище виконання:** JavaScript (ES Modules) / TypeScript, Node.js `v26.13.1`
-* **Система керування базами даних (СКБД):** PostgreSQL (розгортається у Docker-контейнері)
-* **Бібліотека ORM / SQL builder:** Prisma `v6.19.3` (міграції на чистому SQL + Prisma Client для транзакцій і запитів)
-* **Фреймворк тестування:** Vitest (unit-тести з моками та інтеграційні тести на ізольованій тестовій БД)
+| Компонент | Технологія |
+|---|---|
+| Мова та середовище | JavaScript (ES Modules), Node.js 22+ (у Docker використовується 22; розробка велася на `v26.13.1`) |
+| СКБД | PostgreSQL 17 (Docker) |
+| ORM / SQL builder | Prisma `v6.19.3`: міграції на чистому SQL, Prisma Client для транзакцій, `$queryRaw` для аналітичних запитів |
+| Тестування | Vitest: unit-тести (з моками) та інтеграційні тести на окремій тестовій БД, покриття через `@vitest/coverage-v8` |
+| Контейнеризація | Docker Compose: PostgreSQL, контейнер додатку, pgAdmin, окремий сервіс для тестів |
 
 ---
 
-## Інструкції з налаштування
+## Швидкий старт (Docker)
 
-1. **Клонуйте репозиторій та перейдіть у директорію проєкту:**
-   ```powershell
-   git clone <URL-вашого-репозиторію-форку>
-   cd bd-cource
-   ```
+Потрібен лише Docker.
 
-2. **Встановіть залежності проєкту:**
+```powershell
+git clone https://github.com/Strol20/bd-cource.git
+Скопіювати .example.env та переіменувати в .env
+# необов'язково: без .env діють значення за замовчуванням
+docker compose up --build
+```
+
+Що відбувається:
+
+1. Запускається PostgreSQL і створюються бази `hospital` та `hospital_test`.
+2. Контейнер `app` застосовує міграції (`prisma migrate deploy`) і виконує `npm start`, який виводить кількість пацієнтів.
+3. Контейнер `app` після цього завершується з кодом 0. Це нормально: у проєкті немає сервера, який працював би постійно.
+4. pgAdmin доступний на http://localhost:8080.
+
+Щоб наповнити базу тестовими даними:
+
+```powershell
+#В env встановити такий параметр
+SEED_ON_START="true"; 
+docker compose up --build app
+
+```
+
+> Seed очищає таблиці, тому за замовчуванням вимкнений.
+
+---
+
+## Налаштування без контейнера додатку
+
+1. **Встановіть залежності:**
    ```powershell
    npm install
    ```
-
-3. **Налаштуйте змінні середовища:**
-   Створіть у корені проєкту файл `.env` та вкажіть рядок підключення до основної бази даних:
-   ```env
-   DATABASE_URL="postgresql://postgres:password123@localhost:5432/hospital"
-   ```
-
-4. **Запустіть сервіси бази даних у Docker:**
+2. **Створіть `.env` із шаблону:**
    ```powershell
-   docker compose up -d
+   Скопіюйте.example.env і переіменуйте в .env
    ```
-
-5. **Застосуйте міграції та згенеруйте Prisma Client:**
+3. **Запустіть лише базу та pgAdmin:**
    ```powershell
-   npx prisma migrate deploy
+   docker compose up -d postgres pgadmin
+   ```
+4. **Згенеруйте Prisma Client і застосуйте міграції:**
+   ```powershell
    npx prisma generate
+   npx prisma migrate deploy
    ```
-
-6. **Заповніть базу даних початковими тестовими даними (Seed):**
+5. **Заповніть базу тестовими даними:**
    ```powershell
    npm run seed
    ```
@@ -58,156 +81,130 @@
 
 ## Облікові дані
 
-Значення нижче використовуються за замовчуванням у `docker-compose.yml` і збігаються з `.example.env`. Це навчальні паролі: для іншого використання змініть їх у `.env`.
+Значення нижче діють за замовчуванням у `docker-compose.yml` і збігаються з `.example.env`. Це стандартні паролі. Для повноціного використання змініть їх у `.env`.
 
-### PostgreSQL
+| Сервіс | Параметр | Значення |
+|---|---|---|
+| PostgreSQL | Користувач / пароль | `postgres` / `password123` |
+| PostgreSQL | Бази | `hospital` (основна), `hospital_test` (тести) |
+| PostgreSQL | Хост, порт | `localhost:5432` з комп'ютера, `postgres:5432` з інших контейнерів |
+| pgAdmin | Адреса | http://localhost:8080 |
+| pgAdmin | Email / пароль | `admin@admin.com` / `admin123` |
 
-| Параметр | Значення |
-|---|---|
-| Користувач | `postgres` |
-| Пароль | `password123` |
-| Основна база | `hospital` |
-| Тестова база | `hospital_test` |
-| Хост (з комп'ютера) | `localhost` |
-| Хост (з іншого контейнера) | `postgres` |
-| Порт | `5432` |
+Підключення до бази в pgAdmin: **Register → Server → Connection**, хост `postgres` (не `localhost`, бо pgAdmin працює в контейнері), порт `5432`, користувач `postgres`, пароль `password123`.
 
-### pgAdmin
-
-| Параметр | Значення |
-|---|---|
-| Адреса | http://localhost:8080 |
-| Email (логін) | `admin@admin.com` |
-| Пароль | `admin123` |
-
-### Рядки підключення
-
-| Де використовується | Рядок |
-|---|---|
-| Локальний запуск (`npm start`, `npm run seed`) | `postgresql://postgres:password123@localhost:5432/hospital` |
-| Локальні тести | `postgresql://postgres:password123@localhost:5432/hospital_test` |
-| Контейнер `app` | формується в compose автоматично, хост `postgres` |
-
-### Змінні `.env`
+Змінні `.env`:
 
 | Змінна | За замовчуванням | Призначення |
 |---|---|---|
-| `POSTGRES_USER` | `postgres` | Користувач PostgreSQL |
-| `POSTGRES_PASSWORD` | `password123` | Пароль PostgreSQL |
-| `POSTGRES_DB` | `hospital` | Назва основної бази |
-| `PGADMIN_EMAIL` | `admin@admin.com` | Логін для pgAdmin |
-| `PGADMIN_PASSWORD` | `admin123` | Пароль для pgAdmin |
-| `DATABASE_URL` | див. вище | Підключення без Docker |
-| `SEED_ON_START` | `false` | `true` наповнює БД тестовими даними (очищає таблиці!) |
-
-Щоб налаштувати власні значення, скопіюйте : `.example.env `і переназвіть в `.env`.
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `postgres`, `password123`, `hospital` | Налаштування PostgreSQL |
+| `PGADMIN_EMAIL`, `PGADMIN_PASSWORD` | `admin@admin.com`, `admin123` | Вхід у pgAdmin |
+| `DATABASE_URL` | `postgresql://postgres:password123@localhost:5432/hospital` | Підключення для запуску без Docker; у контейнері його формує compose |
+| `SEED_ON_START` | `false` | `true`: наповнити БД після міграцій (очищає таблиці!) |
 
 **Важливо:**
-- Пароль у `DATABASE_URL` має збігатися з `POSTGRES_PASSWORD`.
-- Postgres бере пароль лише при першому створенні тому `pgdata`. Після зміни пароля виконайте `docker compose down -v` (це видалить дані БД) і запустіть знову.
-- Якщо в паролі є спеціальні символи (`@`, `:`, `/`, `#`), їх треба закодувати в `DATABASE_URL` (наприклад, `@` → `%40`).
+- Пароль у `DATABASE_URL` має збігатися з `POSTGRES_PASSWORD`; спецсимволи (`@`, `:`, `/`, `#`) у ньому треба кодувати (`@` → `%40`).
+- PostgreSQL бере пароль лише при першому створенні тому `pgdata`. Після зміни пароля виконайте `docker compose down -v` (це видалить дані БД) і запустіть знову.
+- Файл `.env` не потрапляє в git.
 
 ---
 
 ## Запуск додатку
 
-Для запуску головного файлу або перевірки підключення та роботи сервісів виконайте:
-
 ```powershell
-# Запуск основного скрипту (якщо налаштований у package.json)
-npm start
-
-# Або запуск перевірки підключення до БД
-npx tsx src/check.js
+npm start                       # перевірка підключення: виводить кількість пацієнтів
+npm run seed                    # наповнення БД тестовими даними
+npx tsx src/examples.js         # демонстрація сценаріїв (запускати на щойно заповненій БД)
 ```
+
+`src/examples.js` змінює дані (створює й видаляє записи), тому перед повторним запуском виконайте `npm run seed`.
 
 ---
 
 ## Запуск тестів
 
-Інтеграційні тести працюють з окремою тестовою базою даних `hospital_test` (у `test/helpers.js` передбачено захист, який блокує очищення таблиць, якщо в `DATABASE_URL` немає слова `test`).
+Інтеграційні тести працюють з окремою базою `hospital_test`. У `test/helpers.js` є захист: якщо в `DATABASE_URL` немає слова `test`, очищення таблиць заблоковано.
 
-### Запустити всі тести (створення тестової БД, міграції та запуск Vitest)
-
-Виконайте у PowerShell (створення бази `hospital_test` потрібне лише при першому запуску):
+### У Docker (рекомендовано)
 
 ```powershell
-docker compose exec postgres psql -U postgres -c "CREATE DATABASE hospital_test;"
+docker compose --profile test run --rm test
+```
+
+Контейнер сам застосовує міграції до `hospital_test` і запускає `npm test`.
+
+> База `hospital_test` створюється автоматично лише при першому створенні тому `pgdata`. Якщо том уже існував, створіть її вручну:
+> ```powershell
+> docker compose exec postgres psql -U postgres -c "CREATE DATABASE hospital_test;"
+> ```
+
+### Локально
+
+```powershell
 $env:DATABASE_URL="postgresql://postgres:password123@localhost:5432/hospital_test"
 npx prisma migrate deploy
 Remove-Item Env:DATABASE_URL
 npm test
 ```
 
-> **Примітка:** Якщо база `hospital_test` уже створена і міграції застосовані, надалі для запуску всіх тестів достатньо виконати:
-> ```powershell
-> npm test
-> ```
+Після першого налаштування достатньо `npm test`.
 
-Щоб подивитися наскільки тести покриваються, виконайте команду npx vitest run --coverage
-
-### Запустити конкретний тестовий файл
-
-Використовуйте `npx vitest run` із зазначенням шляху до потрібного файлу:
+### Окремі файли та покриття
 
 ```powershell
-# Приклад запуску інтеграційних тестів запису на прийом
 npx vitest run test/integration/appointment.service.test.js
-
-# Приклад запуску unit-тестів валідаторів
 npx vitest run test/unit/validators.test.js
+npx vitest run --coverage        # звіт покриття (папка coverage/ не потрапляє в git)
 ```
+
+### Покриття тестами
+
+Вимірюється командою `npx vitest run --coverage` (провайдер v8, лише код з `src/`; скрипти `seed.js`, `check.js`, `examples.js` виключені).
+
+<!-- Оновіть цифри після запуску з аналітичними тестами. -->
+
+| Шар | Оператори | Гілки | Функції | Рядки |
+|---|---|---|---|---|
+| `src/service` | 98.01% | 96.93% | 100% | 100% |
+| `src/repositories` | 84.61% | 100% | 85.71% | 84.61% |
+| `src/utils` | 100% | 94.73% | 100% | 100% |
+| `src/errors`, `src/db.js` | 100% | 100% | 100% | 100% |
+| **Усього** | **95.73%** | **96.85%** | **93.33%** | **96.73%** |
+
+### Види тестів
+
+* **Інтеграційні** (`test/integration/`): сервіси на реальній тестовій БД: транзакції, відкат, блокування, обмеження, soft delete, результати аналітичних запитів.
+* **Unit** (`test/unit/`): валідатори та передача параметрів у репозиторій (з моками, без БД).
 
 ---
 
-## Огляд структури проєкту
+## База даних
 
-```text
-├── docs/                        # Проєктна документація, вимоги, опис схеми БД та аналітичні SQL-запити
-├── prisma/
-│   ├── migrations/              # SQL-міграції схеми БД (таблиці, індекси, CHECK та EXCLUDE обмеження)
-│   └── schema.prisma            # Опис моделей даних та конфігурація генератора Prisma
-├── src/
-│   ├── errors/                  # Кастомні класи помилок (ValidationError, NotFoundError, ConflictError)
-│   ├── repositories/            # Шар доступу до даних: SQL/Prisma-запити та блокування рядків (FOR UPDATE)
-│   ├── service/                 # Шар бізнес-логіки: транзакції, перевірка перетинів розкладу, soft-delete
-│   ├── utils/                   # Допоміжні функції валідації вхідних даних (requireId, requireString, pickValid)
-│   ├── check.js                 # Скрипт перевірки підключення до бази даних
-│   ├── db.js                    # Ініціалізація та експорт єдиного екземпляра PrismaClient
-│   └── seed.js                  # Скрипт наповнення БД початковими тестовими даними
-├── test/
-│   ├── helpers.js               # Допоміжні функції для тестів (очищення БД TRUNCATE, фабрики тестових даних)
-│   ├── integration/                 # Інтеграційні тести сервісного шару на реальній тестовій БД
-│   └── unit/              # Unit-тести валідації та бізнес-логіки з ізоляцією залежностей (mocks)
-├── .example.env                 # Шаблон змінних середовища
-├── .gitignore                   # Перелік файлів і папок, що ігноруються Git
-├── docker-compose.yml           # Конфігурація контейнера PostgreSQL
-├── package.json                 # Опис проєкту, залежності та npm-скрипти
-├── package-lock.json            # Зафіксовані версії залежностей
-├── prisma.config.ts             # Конфігурація Prisma CLI (шлях до схеми, міграцій та datasource)
-├── vitest.config.js             # Конфігурація тестового середовища Vitest
-└── README.md                    # Основна документація проєкту
-```
+Схема: 7 пов'язаних таблиць: `departments`, `doctors`, `doctor_departments`, `patients`, `appointments`, `treatments`, `review`. Міграції: `prisma/migrations/`.
 
-### Коротке пояснення організації каталогів
+* Первинні та зовнішні ключі, `CHECK`-обмеження, індекси.
+* `EXCLUDE USING gist`: лікар або пацієнт не можуть мати два перетинні прийоми (скасовані не враховуються).
+* М'яке видалення лікарів і пацієнтів через `deleted_at`, щоб історія прийомів лишалася для звітів.
 
-* **`docs/`** — містить супутню документацію курсового проєкту: вимоги, опис схеми бази даних (`scheme.md`) та аналітичні запити.
+Діаграма й опис таблиць: [docs/scheme.md](docs/scheme.md).
 
-* **`prisma/`** — відповідає за структуру бази даних: послідовні SQL-міграції та декларативну схему `schema.prisma`.
+---
 
-* **`src/`** — основний вихідний код застосунку:
-  * **`repositories/`** — ізолює роботу з базою даних від бізнес-логіки; відповідає за CRUD-операції, пошук із пагінацією та песимістичне блокування записів (`FOR UPDATE`) у транзакціях.
-  * **`service/`** — реалізує бізнес-правила предметної області (перевірка конфліктів розкладу, заборона видалення лікарів/пацієнтів із майбутніми записами, контроль життєвого циклу лікування).
-  * **`utils/` та `errors/`** — забезпечують єдину валідацію вхідних даних і стандартизовану обробку помилок.
-  * **`db.js`, `seed.js`, `check.js`** — підключення до БД, скрипт початкового заповнення даними та перевірка працездатності з'єднання.
+## Сценарії та API сервісного шару
 
-* **`test/`** — містить автоматизовані тести Vitest, поділені на модульні тести валідації/сервісів із моками (`integration/`) та інтеграційні тести на реальній тестовій БД PostgreSQL (`unit/`).
+Усі функції імпортуються з `src/service/`. Додаток запускається через `tsx` (`npx tsx script.js`).
 
-## API сервісного шару
+### Відповідність вимогам
 
-Застосунок не має HTTP-сервера, тому API — це функції з `src/service/`.
+| Тип операції | Функції | Що демонструє |
+|---|---|---|
+| Складне створення | `createAppointment`, `addTreatment` | Транзакція, валідація, блокування лікаря й пацієнта, перевірка перетину, відкат при помилці |
+| Оновлення | `updateTreatment` | Блокування `FOR UPDATE`, перевірка поточного статусу |
+| Видалення | `softDeleteDoctor`, `softDeletePatient`, `deleteDepartment` | М'яке видалення з перевіркою майбутніх прийомів; жорстке видалення відділення без лікарів |
+| Прості SELECT | `searchPatients`, `searchDoctors`, `searchPatientsBySurname`, `getScheduledAppointments`, `getCanceledAppointments`, `getDoctorSchedule`, `getPlannedAppointmentsCount` | `WHERE`, `JOIN`, `ORDER BY`, `LIMIT/OFFSET` |
+| Аналітичні запити | `getDoctorWorkload`, `getDoctorRating` | `GROUP BY`, `HAVING`, `FILTER`, CTE, `RANK() OVER` |
 
-### API прийомів і лікування
+### Прийоми та лікування
 
 | Функція | Призначення |
 |---|---|
@@ -217,53 +214,44 @@ npx vitest run test/unit/validators.test.js
 | `getTreatment(treatmentId)` | Отримання лікування |
 | `listTreatments(appointmentId)` | Список лікувань прийому |
 
-### API лікарів і відділень
+### Лікарі, пацієнти, відділення
 
 | Функція | Призначення |
 |---|---|
 | `searchDoctors(specialization, page, size)` | Пошук лікарів за спеціалізацією з пагінацією |
 | `softDeleteDoctor(doctorId)` | М'яке видалення лікаря |
-| `listDepartments()` | Список відділень |
-| `getDepartment(departmentId)` | Отримання відділення |
-| `createDepartment(input)` | Створення відділення |
-| `updateDepartment(departmentId, data)` | Оновлення відділення |
-| `deleteDepartment(departmentId)` | Жорстке видалення відділення без лікарів |
-| `listDepartmentDoctors(departmentId)` | Лікарі відділення |
-| `assignDoctor(doctorId, departmentId)` | Призначення лікаря у відділення |
-| `unassignDoctor(doctorId, departmentId)` | Вилучення лікаря з відділення |
-
-### API пацієнтів
-
-| Функція | Призначення |
-|---|---|
 | `searchPatients(lastName, page, size)` | Пошук пацієнтів за прізвищем |
 | `softDeletePatient(patientId)` | М'яке видалення пацієнта |
+| `listDepartments()`, `getDepartment(id)` | Перегляд відділень |
+| `createDepartment(input)`, `updateDepartment(id, data)` | Створення й оновлення відділення |
+| `deleteDepartment(id)` | Жорстке видалення відділення без лікарів |
+| `assignDoctor(doctorId, departmentId)`, `unassignDoctor(...)` | Призначення й вилучення лікаря з відділення |
+| `listDepartmentDoctors(departmentId)` | Лікарі відділення |
 
-### Аналітичні запити
+### Запити й аналітика (`src/service/analytics.service.js`)
 
-| Запит | Призначення |
-|---|---|
-| Рейтинг лікарів | Топ-5 лікарів за середньою оцінкою (мінімум 2 відгуки) |
+| Функція | Призначення | Документація |
+|---|---|---|
+| `searchPatientsBySurname(prefix, page, size)` | Пацієнти за початком прізвища | [queries-by-surname.md](docs/queries-by-surname.md) |
+| `getScheduledAppointments(page, size)` | Найближчі заплановані прийоми з прізвищем пацієнта | [queries-by-surname.md](docs/queries-by-surname.md) |
+| `getCanceledAppointments(from, to, page, size)` | Скасовані прийоми за період | [queries-canceled-appointment.md](docs/queries-canceled-appointment.md) |
+| `getDoctorSchedule(doctorId, from, limit)` | Розклад лікаря | [queries-doctor-near-calendar.md](docs/queries-doctor-near-calendar.md) |
+| `getPlannedAppointmentsCount(doctorId, from)` | Кількість запланованих прийомів лікаря | [queries-doctor-near-calendar.md](docs/queries-doctor-near-calendar.md) |
+| **`getDoctorWorkload(from, to, minAppointments)`** | Завантаженість і ефективність лікарів: кількість, скасування, години | [queries-doctor-appointment.md](docs/queries-doctor-appointment.md) |
+| **`getDoctorRating(minReviews, topN)`** | Топ лікарів за середньою оцінкою (CTE + `RANK`) | [queries-doctor-ratiing.md](docs/queries-doctor-ratiing.md) |
 
-Використовуються `JOIN`, `GROUP BY`, `HAVING`, агрегатні функції, CTE та `RANK`.
-
-SQL і пояснення: [docs/queries-doctor-ratiing.md](docs/queries-doctor-ratiing.md). Щоб виконати запит, відкрийте консоль БД і вставте SQL:
-
-```bash
-docker compose exec postgres psql -U postgres -d hospital
-```
+SQL, пояснення та приклади виводу для кожного запиту: у файлах `docs/queries-*.md`.
 
 ### Приклади використання
 
 ```js
-// Пошук лікарів
-await searchDoctors("кардіо");
+import { createAppointment } from "./src/service/appointment.service.js";
+import { updateTreatment } from "./src/service/treatment.service.js";
+import { searchPatients } from "./src/service/patient.service.js";
+import { getDoctorRating, getDoctorWorkload } from "./src/service/analytics.service.js";
 
-// Пошук пацієнтів
-await searchPatients("тка");
-
-// Запис на прийом
-await createAppointment({
+// Запис на прийом із призначеннями (транзакція)
+const appointment = await createAppointment({
   patientId: 1,
   doctorId: 2,
   start: new Date("2027-02-10T10:00:00Z"),
@@ -273,14 +261,21 @@ await createAppointment({
 
 // Зміна статусу лікування
 await updateTreatment(1, { status: "В процесі" });
+
+// Пошук пацієнтів за прізвищем із пагінацією
+const patients = await searchPatients("тка", 1, 10);
+
+// Аналітика: рейтинг лікарів (мінімум 2 відгуки, топ-5)
+const top = await getDoctorRating(2, 5);
+
+// Аналітика: завантаженість лікарів за січень 2030
+const workload = await getDoctorWorkload(
+  new Date("2030-01-01T00:00:00Z"),
+  new Date("2030-02-01T00:00:00Z"),
+);
 ```
 
-Повний сценарій: [src/examples.js](src/examples.js). Запуск на щойно заповненій БД:
-
-```bash
-npm run seed
-npx tsx src/examples.js
-```
+Повний сценарій із обробкою помилок: [src/examples.js](src/examples.js).
 
 ### Помилки
 
@@ -288,4 +283,40 @@ npx tsx src/examples.js
 |---|---|
 | `ValidationError` | некоректні вхідні дані |
 | `NotFoundError` | запис не знайдено або м'яко видалений |
-| `ConflictError` | порушення бізнес-правила чи унікальності |
+| `ConflictError` | порушення бізнес-правила чи унікальності (наприклад, лікар зайнятий у цей час) |
+
+---
+
+## Структура проєкту
+
+```text
+├── docs/                          # Документація: вимоги, схема БД, аналітичні запити
+│   ├── scheme.md                  # Діаграма й опис таблиць
+│   └── queries-*.md               # SQL-запити з поясненнями
+├── docker/
+│   ├── entrypoint.sh              # Міграції (і seed за потреби) перед запуском додатку
+│   └── postgres/init-test-db.sql  # Створення тестової БД hospital_test
+├── prisma/
+│   ├── migrations/                # SQL-міграції (таблиці, індекси, CHECK, EXCLUDE)
+│   └── schema.prisma              # Моделі даних і генератор Prisma Client
+├── src/
+│   ├── errors/                    # ValidationError, NotFoundError, ConflictError
+│   ├── repositories/              # Доступ до даних: Prisma, $queryRaw, блокування FOR UPDATE
+│   ├── service/                   # Бізнес-логіка: транзакції, перевірки, soft delete, аналітика
+│   ├── utils/                     # Валідатори та допоміжні функції
+│   ├── db.js                      # Єдиний екземпляр PrismaClient
+│   ├── seed.js                    # Наповнення БД тестовими даними
+│   ├── check.js                   # Перевірка підключення до БД (npm start)
+│   └── examples.js                # Демонстрація сценаріїв
+├── test/
+│   ├── helpers.js                 # Очищення БД і фабрики тестових даних
+│   ├── integration/               # Інтеграційні тести на тестовій БД
+│   └── unit/                      # Unit-тести валідаторів і сервісів з моками
+├── .example.env                   # Шаблон змінних середовища
+├── CONTRIBUTIONS.md               # Внесок кожного учасника
+├── Dockerfile                     # Образ контейнера додатку
+├── docker-compose.yml             # PostgreSQL, app, test (profile), pgAdmin
+├── package.json                   # Залежності та npm-скрипти
+├── prisma.config.ts               # Конфігурація Prisma CLI
+└── vitest.config.js               # Конфігурація тестів і покриття
+```
