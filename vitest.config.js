@@ -7,8 +7,13 @@ const TEST_DB =
 export default defineConfig({
   test: {
     include: ["test/**/*.test.js"],
-    env: { DATABASE_URL: TEST_DB }, 
-    fileParallelism: false, 
+    env: { DATABASE_URL: TEST_DB },
+    fileParallelism: false,
     testTimeout: 20_000,
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.js"],
+      exclude: ["src/seed.js", "src/check.js", "src/examples.js"],
+    },
   },
 });
