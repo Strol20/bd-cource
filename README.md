@@ -51,7 +51,7 @@
 
 6. **Заповніть базу даних початковими тестовими даними (Seed):**
    ```powershell
-   npx prisma db seed
+   npm run seed
    ```
 
 ---
@@ -72,7 +72,7 @@ npx tsx src/check.js
 
 ## Запуск тестів
 
-Інтеграційні тести працюють з окремою тестовою базою даних `hospital_test` (у `tests/helpers.js` передбачено захист, який блокує очищення таблиць, якщо в `DATABASE_URL` немає слова `test`).
+Інтеграційні тести працюють з окремою тестовою базою даних `hospital_test` (у `test/helpers.js` передбачено захист, який блокує очищення таблиць, якщо в `DATABASE_URL` немає слова `test`).
 
 ### Запустити всі тести (створення тестової БД, міграції та запуск Vitest)
 
@@ -122,8 +122,8 @@ npx vitest run test/unit/validators.test.js
 │   └── seed.js                  # Скрипт наповнення БД початковими тестовими даними
 ├── test/
 │   ├── helpers.js               # Допоміжні функції для тестів (очищення БД TRUNCATE, фабрики тестових даних)
-│   ├── service/                 # Інтеграційні тести сервісного шару на реальній тестовій БД
-│   └── validators/              # Unit-тести валідації та бізнес-логіки з ізоляцією залежностей (mocks)
+│   ├── integration/                 # Інтеграційні тести сервісного шару на реальній тестовій БД
+│   └── unit/              # Unit-тести валідації та бізнес-логіки з ізоляцією залежностей (mocks)
 ├── .example.env                 # Шаблон змінних середовища
 ├── .gitignore                   # Перелік файлів і папок, що ігноруються Git
 ├── docker-compose.yml           # Конфігурація контейнера PostgreSQL
@@ -146,4 +146,91 @@ npx vitest run test/unit/validators.test.js
   * **`utils/` та `errors/`** — забезпечують єдину валідацію вхідних даних і стандартизовану обробку помилок.
   * **`db.js`, `seed.js`, `check.js`** — підключення до БД, скрипт початкового заповнення даними та перевірка працездатності з'єднання.
 
-* **`test/`** — містить автоматизовані тести Vitest, поділені на модульні тести валідації/сервісів із моками (`validators/`) та інтеграційні тести на реальній тестовій БД PostgreSQL (`service/`).
+* **`test/`** — містить автоматизовані тести Vitest, поділені на модульні тести валідації/сервісів із моками (`integration/`) та інтеграційні тести на реальній тестовій БД PostgreSQL (`unit/`).
+
+## API сервісного шару
+
+Застосунок не має HTTP-сервера, тому API — це функції з `src/service/`.
+
+### API прийомів і лікування
+
+| Функція | Призначення |
+|---|---|
+| `createAppointment(input)` | Запис на прийом разом із призначеннями (одна транзакція) |
+| `addTreatment(appointmentId, { type })` | Додавання лікування до прийому |
+| `updateTreatment(treatmentId, data)` | Зміна типу чи статусу лікування з блокуванням рядка |
+| `getTreatment(treatmentId)` | Отримання лікування |
+| `listTreatments(appointmentId)` | Список лікувань прийому |
+
+### API лікарів і відділень
+
+| Функція | Призначення |
+|---|---|
+| `searchDoctors(specialization, page, size)` | Пошук лікарів за спеціалізацією з пагінацією |
+| `softDeleteDoctor(doctorId)` | М'яке видалення лікаря |
+| `listDepartments()` | Список відділень |
+| `getDepartment(departmentId)` | Отримання відділення |
+| `createDepartment(input)` | Створення відділення |
+| `updateDepartment(departmentId, data)` | Оновлення відділення |
+| `deleteDepartment(departmentId)` | Жорстке видалення відділення без лікарів |
+| `listDepartmentDoctors(departmentId)` | Лікарі відділення |
+| `assignDoctor(doctorId, departmentId)` | Призначення лікаря у відділення |
+| `unassignDoctor(doctorId, departmentId)` | Вилучення лікаря з відділення |
+
+### API пацієнтів
+
+| Функція | Призначення |
+|---|---|
+| `searchPatients(lastName, page, size)` | Пошук пацієнтів за прізвищем |
+| `softDeletePatient(patientId)` | М'яке видалення пацієнта |
+
+### Аналітичні запити
+
+| Запит | Призначення |
+|---|---|
+| Рейтинг лікарів | Топ-5 лікарів за середньою оцінкою (мінімум 2 відгуки) |
+
+Використовуються `JOIN`, `GROUP BY`, `HAVING`, агрегатні функції, CTE та `RANK`.
+
+SQL і пояснення: [docs/queries-doctor-ratiing.md](docs/queries-doctor-ratiing.md). Щоб виконати запит, відкрийте консоль БД і вставте SQL:
+
+```bash
+docker compose exec postgres psql -U postgres -d hospital
+```
+
+### Приклади використання
+
+```js
+// Пошук лікарів
+await searchDoctors("кардіо");
+
+// Пошук пацієнтів
+await searchPatients("тка");
+
+// Запис на прийом
+await createAppointment({
+  patientId: 1,
+  doctorId: 2,
+  start: new Date("2027-02-10T10:00:00Z"),
+  end: new Date("2027-02-10T11:00:00Z"),
+  treatments: [{ type: "ЕхоКГ" }],
+});
+
+// Зміна статусу лікування
+await updateTreatment(1, { status: "В процесі" });
+```
+
+Повний сценарій: [src/examples.js](src/examples.js). Запуск на щойно заповненій БД:
+
+```bash
+npm run seed
+npx tsx src/examples.js
+```
+
+### Помилки
+
+| Клас | Коли виникає |
+|---|---|
+| `ValidationError` | некоректні вхідні дані |
+| `NotFoundError` | запис не знайдено або м'яко видалений |
+| `ConflictError` | порушення бізнес-правила чи унікальності |
