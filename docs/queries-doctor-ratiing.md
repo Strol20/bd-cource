@@ -16,6 +16,7 @@ WITH doctor_rating AS (
     FROM doctors d
     JOIN appointments a ON a.doctor_id = d.doctor_id
     JOIN review r ON r.appointment_id = a.appointment_id
+    WHERE d.deleted_at IS NULL
     GROUP BY d.doctor_id
     HAVING COUNT(r.review_id) >= 2
 )
@@ -26,6 +27,7 @@ ORDER BY place;
 ```
 
 Пояснення:
+- `WHERE d.deleted_at IS NULL` виключає м'яко видалених лікарів.
 - `JOIN` з'єднує лікарів з їхніми прийомами, а прийоми з відгуками. Таблиці `doctors`, `appointments`, `review` закривають ланцюжок.
 - `GROUP BY d.doctor_id` рахує відгуки й середню оцінку окремо для кожного лікаря.
 - `HAVING COUNT(r.review_id) >= 2` відсіює лікарів з одним відгуком.

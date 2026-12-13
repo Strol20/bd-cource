@@ -8,6 +8,7 @@ SQL-запит:
 ```sql
 SELECT first_name, last_name
 FROM patients
+WHERE deleted_at IS NULL
 WHERE last_name ILIKE 'шев%'
 ORDER BY last_name;
 ```
