@@ -1,7 +1,7 @@
 import { prisma } from "../db.js";
 import { ConflictError, NotFoundError, ValidationError } from "../errors/index.js";
 import * as appointRepo from "../repositories/appointment.repository.js";
-import * as repo from "../repositories/treatment.repository.js";
+import * as treatRepo from "../repositories/treatment.repository.js";
 import { pickValid, requireId, requireString } from "../utils/validators.js";
 
 const STATUSES = ["Заплановано", "В процесі", "Завершено", "Скасовано"];
@@ -16,17 +16,17 @@ const updateRules = {
 
 export async function getTreatment(treatmentId) {
   requireId(treatmentId, "treatmentId");
-  const treatment = await repo.findTreatment(prisma, treatmentId);
+  const treatment = await treatRepo.findTreatment(prisma, treatmentId);
   if (!treatment) throw new NotFoundError(`Лікування ${treatmentId} не знайдено`);
   return treatment;
 }
 
 export async function listTreatments(appointmentId) {
   requireId(appointmentId, "appointmentId");
-  if (!(await repo.findAppointment(prisma, appointmentId))) {
+  if (!(await appointRepo.findAppointment(prisma, appointmentId))) {
     throw new NotFoundError(`Прийом ${appointmentId} не знайдено`);
   }
-  return repo.listByAppointment(prisma, appointmentId);
+  return treatRepo.listByAppointment(prisma, appointmentId);
 }
 
 export async function addTreatment(appointmentId, { type } = {}) {
@@ -39,7 +39,7 @@ export async function addTreatment(appointmentId, { type } = {}) {
     if (appointment.status === "Скасовано") {
       throw new ConflictError("До скасованого прийому не можна додати лікування");
     }
-    return repo.insertTreatment(tx, { appointmentId, type });
+    return treatRepo.insertTreatment(tx, { appointmentId, type });
   });
 }
 
@@ -48,11 +48,11 @@ export async function updateTreatment(treatmentId, input = {}) {
   const data = pickValid(input, updateRules, true);
 
   return prisma.$transaction(async (tx) => {
-    const [treatment] = await repo.lockTreatment(tx, treatmentId);
+    const [treatment] = await treatRepo.lockTreatment(tx, treatmentId);
     if (!treatment) throw new NotFoundError(`Лікування ${treatmentId} не знайдено`);
     if (FINAL.includes(treatment.status)) {
       throw new ConflictError("Завершене або скасоване лікування не можна змінити");
     }
-    return repo.updateTreatment(tx, treatmentId, data);
+    return treatRepo.updateTreatment(tx, treatmentId, data);
   });
 }
