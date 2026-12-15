@@ -5,6 +5,7 @@ import { selectDepartment } from "../repositories/department.repository.js";
 import * as repo from "../repositories/doctor_department.repository.js";
 import { requireId } from "../utils/validators.js";
 
+
 async function lockOrFail(tx, doctorId) {
   if ((await selectDoctorLock(tx, doctorId)).length === 0) {
     throw new NotFoundError(`Лікаря ${doctorId} не знайдено`);

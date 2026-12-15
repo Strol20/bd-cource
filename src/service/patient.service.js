@@ -2,11 +2,12 @@ import { prisma } from "../db.js";
 import * as repo from "../repositories/patient.repository.js";
 import * as appointRepo from "../repositories/appointment.repository.js";
 import { ConflictError, NotFoundError, ValidationError } from "../errors/index.js";
-import { validateDate } from "../utils/analytics.validators.js";
-import { requireString } from "../utils/validators.js";
+import { validateDate,validatePagination } from "../utils/analytics.validators.js";
+import { requireString, requireId } from "../utils/validators.js";
 
 // Пошук пацієнтів за прізвищем (часткове співпадіння, нечутливе до регістру)
 export async function searchPatientsByLastName(query, page = 1, size = 10) {
+  validatePagination(page, size);
   if (typeof query !== "string" || query.trim() === "") {
     return [];
   }
@@ -16,11 +17,12 @@ export async function searchPatientsByLastName(query, page = 1, size = 10) {
   });
 }
 
-// М'якей видалення пацієнта (soft delete)
+// М'яке видалення пацієнта (soft delete)
 export async function softDeletePatient(patientId) {
+  requireId(patientId, "patientId");
   return prisma.$transaction(async (tx) => {
-    const patient = await repo.selectPatientLock(tx, patientId);
-    if (!patient || patient.length === 0) {
+    const [patient] = await repo.selectPatientLock(tx, patientId);
+    if (!patient) {
       throw new NotFoundError(`Пацієнта ${patientId} не знайдено`);
     }
 
@@ -34,7 +36,8 @@ export async function softDeletePatient(patientId) {
 }
 
 // Створення нового пацієнта
-export async function createPatient({ firstName, lastName, birthDate, phone, email } = {}) {
+export async function createPatient(input) {
+  const { firstName, lastName, birthDate, phone, email } = input ?? {};
   requireString(firstName, "firstName", 100);
   requireString(lastName, "lastName", 100);
   validateDate(birthDate, "birthDate");

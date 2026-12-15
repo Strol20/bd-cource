@@ -7,11 +7,14 @@ import * as appointments from "./service/appointment.service.js";
 import * as treatments from "./service/treatment.service.js";
 
 async function expectError(promise) {
+  let failed = false;
   try {
     await promise;
   } catch (e) {
+    failed = true;
     console.log(`${e.name}: ${e.message}`);
   }
+  if (!failed) throw new Error("Очікувалась помилка, але її не було");
 }
 
 async function main() {
@@ -55,7 +58,7 @@ async function main() {
     }),
   );
 
-  const ecg = await treatments.addTreatment(appointment.appointment_id, { type: "ЕКГ" });
+  const ecg = await treatments.createTreatment(appointment.appointment_id, { type: "ЕКГ" });
   await treatments.updateTreatment(ecg.treatment_id, { status: "В процесі" });
   await treatments.updateTreatment(ecg.treatment_id, { status: "Завершено" });
   await expectError(treatments.updateTreatment(ecg.treatment_id, { type: "Інше" }));

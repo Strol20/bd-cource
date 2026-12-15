@@ -14,13 +14,16 @@ const updateRules = {
   },
 };
 
+// Отримання інформації про лікування за treatmentId
 export async function getTreatment(treatmentId) {
   requireId(treatmentId, "treatmentId");
   const treatment = await treatRepo.selectTreatment(prisma, treatmentId);
-  if (!treatment) throw new NotFoundError(`Лікування ${treatmentId} не знайдено`);
+  if (!treatment) 
+    throw new NotFoundError(`Лікування ${treatmentId} не знайдено`);
   return treatment;
 }
 
+// Отримання списку лікувань для конкретного прийому(appointmentId)
 export async function listTreatments(appointmentId) {
   requireId(appointmentId, "appointmentId");
   if (!(await appointRepo.selectAppointment(prisma, appointmentId))) {
@@ -29,7 +32,8 @@ export async function listTreatments(appointmentId) {
   return treatRepo.selectTreatmentsByAppointment(prisma, appointmentId);
 }
 
-export async function addTreatment(appointmentId, { type } = {}) {
+// Додавання нового лікування treatment до прийому appointment
+export async function createTreatment(appointmentId, { type } = {}) {
   requireId(appointmentId, "appointmentId");
   requireString(type, "type", 100);
 
@@ -43,6 +47,7 @@ export async function addTreatment(appointmentId, { type } = {}) {
   });
 }
 
+// Оновлення інформації про лікування treatment
 export async function updateTreatment(treatmentId, input = {}) {
   requireId(treatmentId, "treatmentId");
   const data = pickValid(input, updateRules, true);

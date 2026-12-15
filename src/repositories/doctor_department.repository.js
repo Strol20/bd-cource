@@ -16,13 +16,18 @@ export async function selectDepartmentDoctors(db, departmentId) {
 
 export function insertDoctorDepartment(db, doctorId, departmentId) {
   return db.doctor_departments.create({
-    data: { doctor_id: doctorId, department_id: departmentId },
+    data: { 
+      doctor_id: doctorId, 
+      department_id: departmentId 
+    },
   });
 }
 
 export function insertDoctorDepartments(db, doctorId, departmentIds) {
   return db.doctor_departments.createMany({
-    data: departmentIds.map((id) => ({ doctor_id: doctorId, department_id: id })),
+      data: departmentIds.map((id) => ({ 
+      doctor_id: doctorId, 
+      department_id: id })),
   });
 }
 

@@ -7,7 +7,7 @@ import * as treatmentRepo from "../repositories/treatment.repository.js";
 
 
 export function validateAppointmentInput(input, now = new Date()) {
-  const { patientId, doctorId, start, end, treatments = [] } = input;
+  const { patientId, doctorId, start, end, treatments = [] } = input ?? {};
 
   if (!Number.isInteger(patientId) || patientId <= 0) throw new ValidationError("Некоректний patientId");
   if (!Number.isInteger(doctorId) || doctorId <= 0) throw new ValidationError("Некоректний doctorId");
@@ -27,7 +27,7 @@ export function validateAppointmentInput(input, now = new Date()) {
 
 export async function createAppointment(input) {
   validateAppointmentInput(input);
-  const { patientId, doctorId, start, end, diagnosis, treatments = [] } = input;
+  const { patientId, doctorId, start, end, diagnosis, treatments = [] } = input ?? {};
 
   try {
     return await prisma.$transaction(async (tx) => {
@@ -46,7 +46,12 @@ export async function createAppointment(input) {
         throw new ConflictError("Пацієнт уже має прийом у цей час");
       }
 
-      const appointment = await appointRepo.insertAppointment(tx, { patientId, doctorId, start, end, diagnosis });
+      const appointment = await appointRepo.insertAppointment(tx, { 
+        patientId, 
+        doctorId, 
+        start, 
+        end, 
+        diagnosis });
       if (treatments.length > 0) {
         await treatmentRepo.insertTreatments(tx, appointment.appointment_id, treatments);
       }

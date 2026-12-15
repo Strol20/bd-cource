@@ -50,7 +50,7 @@ export async function getAppointmentDetails(db, appointmentId) {
 
 const OWNER_COLUMNS = ["patient_id", "doctor_id"];
 
-export function countFutureScheduledAppointments(db, {by, id, now = new Date() }) {
+export function countFutureScheduledAppointments(db, {by, id},  now = new Date()) {
   if (!OWNER_COLUMNS.includes(by)) {
     throw new Error(`Невідоме поле власника прийому: ${by}`);
   }
