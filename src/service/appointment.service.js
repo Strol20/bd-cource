@@ -1,6 +1,10 @@
 import { prisma } from "../db.js";
 import { ConflictError, NotFoundError, ValidationError } from "../errors/index.js";
-import * as repo from "../repositories/appointment.repository.js";
+import * as appointRepo from "../repositories/appointment.repository.js";
+import * as doctorRepo from "../repositories/doctor.repository.js";
+import * as patientRepo from "../repositories/patient.repository.js";
+import * as treatmentRepo from "../repositories/treatment.repository.js";
+
 
 export function validateAppointmentInput(input, now = new Date()) {
   const { patientId, doctorId, start, end, treatments = [] } = input;
@@ -27,14 +31,14 @@ export async function createAppointment(input) {
 
   try {
     return await prisma.$transaction(async (tx) => {
-      if ((await repo.lockDoctor(tx, doctorId)).length === 0) {
+      if ((await doctorRepo.selectDoctorLock(tx, doctorId)).length === 0) {
         throw new NotFoundError(`Лікаря ${doctorId} не знайдено`);
       }
-      if ((await repo.lockPatient(tx, patientId)).length === 0) {
+      if ((await patientRepo.selectPatientLock(tx, patientId)).length === 0) {
         throw new NotFoundError(`Пацієнта ${patientId} не знайдено`);
       }
 
-      const overlaps = await repo.findOverlapping(tx, { doctorId, patientId, start, end });
+      const overlaps = await appointRepo.selectOverlapping(tx, { doctorId, patientId, start, end });
       if (overlaps.some((a) => a.doctor_id === doctorId)) {
         throw new ConflictError("Лікар уже має прийом у цей час");
       }
@@ -42,11 +46,11 @@ export async function createAppointment(input) {
         throw new ConflictError("Пацієнт уже має прийом у цей час");
       }
 
-      const appointment = await repo.insertAppointment(tx, { patientId, doctorId, start, end, diagnosis });
+      const appointment = await appointRepo.insertAppointment(tx, { patientId, doctorId, start, end, diagnosis });
       if (treatments.length > 0) {
-        await repo.insertTreatments(tx, appointment.appointment_id, treatments);
+        await treatmentRepo.insertTreatments(tx, appointment.appointment_id, treatments);
       }
-      return repo.getAppointmentDetails(tx, appointment.appointment_id);
+      return appointRepo.getAppointmentDetails(tx, appointment.appointment_id);
     });
   } catch (e) {
     if (e?.code === "P2002") throw new ConflictError("Запис на цей час уже існує");

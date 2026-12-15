@@ -1,5 +1,6 @@
 import { prisma } from "../db.js";
 import { ConflictError, NotFoundError, ValidationError } from "../errors/index.js";
+import * as appointRepo from "../repositories/appointment.repository.js";
 import * as repo from "../repositories/treatment.repository.js";
 import { pickValid, requireId, requireString } from "../utils/validators.js";
 
@@ -33,7 +34,7 @@ export async function addTreatment(appointmentId, { type } = {}) {
   requireString(type, "type", 100);
 
   return prisma.$transaction(async (tx) => {
-    const [appointment] = await repo.lockAppointment(tx, appointmentId);
+    const [appointment] = await appointRepo.selectAppointmentLock(tx, appointmentId);
     if (!appointment) throw new NotFoundError(`Прийом ${appointmentId} не знайдено`);
     if (appointment.status === "Скасовано") {
       throw new ConflictError("До скасованого прийому не можна додати лікування");

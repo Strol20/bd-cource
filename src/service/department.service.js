@@ -19,12 +19,12 @@ function mapError(e) {
 }
 
 export function listDepartments() {
-  return repo.listDepartments(prisma);
+  return repo.selectDepartments(prisma);
 }
 
 export async function getDepartment(departmentId) {
   requireId(departmentId, "departmentId");
-  const department = await repo.findDepartment(prisma, departmentId);
+  const department = await repo.selectDepartment(prisma, departmentId);
   if (!department) throw new NotFoundError(`Відділення ${departmentId} не знайдено`);
   return department;
 }

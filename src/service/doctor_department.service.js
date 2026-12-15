@@ -1,22 +1,22 @@
 import { prisma } from "../db.js";
 import { ConflictError, NotFoundError } from "../errors/index.js";
-import { lockDoctor } from "../repositories/appointment.repository.js";
-import { findDepartment } from "../repositories/department.repository.js";
+import { selectDoctorLock } from "../repositories/doctor.repository.js";
+import { selectDepartment } from "../repositories/department.repository.js";
 import * as repo from "../repositories/doctor_department.repository.js";
 import { requireId } from "../utils/validators.js";
 
 async function lockOrFail(tx, doctorId) {
-  if ((await lockDoctor(tx, doctorId)).length === 0) {
+  if ((await selectDoctorLock(tx, doctorId)).length === 0) {
     throw new NotFoundError(`Лікаря ${doctorId} не знайдено`);
   }
 }
 
 export async function listDepartmentDoctors(departmentId) {
   requireId(departmentId, "departmentId");
-  if (!(await findDepartment(prisma, departmentId))) {
+  if (!(await selectDepartment(prisma, departmentId))) {
     throw new NotFoundError(`Відділення ${departmentId} не знайдено`);
   }
-  return repo.findDepartmentDoctors(prisma, departmentId);
+  return repo.selectDepartmentDoctors(prisma, departmentId);
 }
 
 export async function assignDoctor(doctorId, departmentId) {
