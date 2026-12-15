@@ -5,15 +5,11 @@ export function lockTreatment(db, treatmentId) {
     FOR UPDATE`;
 }
 
-export function findAppointment(db, appointmentId) {
-  return db.appointments.findUnique({ where: { appointment_id: appointmentId } });
-}
-
-export function findTreatment(db, treatmentId) {
+export function selectTreatment(db, treatmentId) {
   return db.treatments.findUnique({ where: { treatment_id: treatmentId } });
 }
 
-export function listByAppointment(db, appointmentId) {
+export function selectTreatmentsByAppointment(db, appointmentId) {
   return db.treatments.findMany({
     where: { appointment_id: appointmentId },
     orderBy: { treatment_id: "asc" },

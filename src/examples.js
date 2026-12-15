@@ -26,7 +26,7 @@ async function main() {
   await departments.deleteDepartment(neuro.department_id);
   await expectError(departments.deleteDepartment(1));
 
-  console.log(await doctors.searchDoctors("кардіо", 1, 10));
+  console.log(await doctors.searchDoctorsBySpecialization("кардіо", 1, 10));
 
   await links.assignDoctor(2, 1);
   console.log(await links.listDepartmentDoctors(1));
@@ -35,7 +35,7 @@ async function main() {
   await links.unassignDoctor(2, 1);
   await expectError(links.unassignDoctor(2, 2));
 
-  console.log(await patients.searchPatients("тка"));
+  console.log(await patients.searchPatientsByLastName("тка"));
 
   const appointment = await appointments.createAppointment({
     patientId: 1,
@@ -64,7 +64,7 @@ async function main() {
   await expectError(doctors.softDeleteDoctor(2));
 
   await patients.softDeletePatient(3);
-  console.log(await patients.searchPatients("тка"));
+  console.log(await patients.searchPatientsByLastName("тка"));
 }
 
 main().finally(() => prisma.$disconnect());

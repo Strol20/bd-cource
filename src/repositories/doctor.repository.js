@@ -5,6 +5,29 @@ export function selectDoctorLock(db, doctorId) {
     FOR UPDATE`;
 }
 
+export function selectDoctorsByLastName(db, pattern, { limit = 10, offset = 0 } = {}) {
+  return db.doctors.findMany({
+    where: {
+      deleted_at: null,
+      last_name: { contains: pattern, mode: "insensitive" },
+    },
+    orderBy: [{ last_name: "asc" }, { first_name: "asc" }],
+    take: limit,
+    skip: offset,
+  });
+}
+
+export function insertDoctor(db, { firstName, lastName, specialization, phone }) {
+  return db.doctors.create({
+    data: {
+      first_name: firstName,
+      last_name: lastName,
+      specialization,
+      phone,
+    },
+  });
+}
+
 export function selectDoctorsBySpecialization(db, specialization, { limit = 10, offset = 0 } = {}) {
   return db.doctors.findMany({
     where: {

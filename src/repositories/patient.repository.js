@@ -17,6 +17,18 @@ export function selectPatientsByLastName(db, pattern, { limit = 10, offset = 0 }
   });
 }
 
+export function insertPatient(db, { firstName, lastName, birthDate, phone, email }) {
+  return db.patients.create({
+    data: {
+      first_name: firstName,
+      last_name: lastName,
+      date_of_birth: birthDate,
+      phone,
+      email,
+    },
+  });
+}
+
 export function selectActivePatient(db, patientId) {
   return db.patients.findFirst({
     where: { patient_id: patientId, deleted_at: null },
@@ -29,3 +41,4 @@ export function markPatientDeleted(db, patientId, when = new Date()) {
     data: { deleted_at: when },
   });
 }
+

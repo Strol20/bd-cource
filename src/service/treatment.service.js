@@ -16,17 +16,17 @@ const updateRules = {
 
 export async function getTreatment(treatmentId) {
   requireId(treatmentId, "treatmentId");
-  const treatment = await treatRepo.findTreatment(prisma, treatmentId);
+  const treatment = await treatRepo.selectTreatment(prisma, treatmentId);
   if (!treatment) throw new NotFoundError(`Лікування ${treatmentId} не знайдено`);
   return treatment;
 }
 
 export async function listTreatments(appointmentId) {
   requireId(appointmentId, "appointmentId");
-  if (!(await appointRepo.findAppointment(prisma, appointmentId))) {
+  if (!(await appointRepo.selectAppointment(prisma, appointmentId))) {
     throw new NotFoundError(`Прийом ${appointmentId} не знайдено`);
   }
-  return treatRepo.listByAppointment(prisma, appointmentId);
+  return treatRepo.selectTreatmentsByAppointment(prisma, appointmentId);
 }
 
 export async function addTreatment(appointmentId, { type } = {}) {

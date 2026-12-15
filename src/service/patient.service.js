@@ -1,8 +1,12 @@
 import { prisma } from "../db.js";
-import { NotFoundError, ConflictError } from "../errors/index.js";
 import * as repo from "../repositories/patient.repository.js";
+import * as appointRepo from "../repositories/appointment.repository.js";
+import { ConflictError, NotFoundError, ValidationError } from "../errors/index.js";
+import { validateDate } from "../utils/analytics.validators.js";
+import { requireString } from "../utils/validators.js";
 
-export async function searchPatients(query, page = 1, size = 10) {
+// Пошук пацієнтів за прізвищем (часткове співпадіння, нечутливе до регістру)
+export async function searchPatientsByLastName(query, page = 1, size = 10) {
   if (typeof query !== "string" || query.trim() === "") {
     return [];
   }
@@ -12,23 +16,44 @@ export async function searchPatients(query, page = 1, size = 10) {
   });
 }
 
+// М'якей видалення пацієнта (soft delete)
 export async function softDeletePatient(patientId) {
   return prisma.$transaction(async (tx) => {
-    const patient = await repo.selectActivePatient(tx, patientId);
-    if (!patient) throw new NotFoundError(`Пацієнта ${patientId} не знайдено`);
+    const patient = await repo.selectPatientLock(tx, patientId);
+    if (!patient || patient.length === 0) {
+      throw new NotFoundError(`Пацієнта ${patientId} не знайдено`);
+    }
 
-    const future = await tx.appointments.count({
-      where: {
-        patient_id: patientId,
-        status: "Заплановано",
-        appointment_date: { gt: new Date() },
-      },
-    });
+    const future = await appointRepo.countFutureScheduledAppointments(tx, { by: "patient_id", id: patientId });
     if (future > 0) {
       throw new ConflictError("У пацієнта є заплановані прийоми, спершу скасуйте їх");
     }
 
     await repo.markPatientDeleted(tx, patientId);
-    return repo.selectActivePatient(tx, patientId);
   });
+}
+
+// Створення нового пацієнта
+export async function createPatient({ firstName, lastName, birthDate, phone, email } = {}) {
+  requireString(firstName, "firstName", 100);
+  requireString(lastName, "lastName", 100);
+  validateDate(birthDate, "birthDate");
+  if (birthDate > new Date()) {
+    throw new ValidationError("Дата народження не може бути в майбутньому");
+  }
+  requireString(phone, "phone", 20);
+  requireString(email, "email", 100);
+
+  try {
+    return await repo.insertPatient(prisma, {
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      birthDate,
+      phone: phone.trim(),
+      email: email.trim(),
+    });
+  } catch (e) {
+    if (e?.code === "P2002") throw new ConflictError("Пацієнт з таким телефоном або email уже існує");
+    throw e;
+  }
 }

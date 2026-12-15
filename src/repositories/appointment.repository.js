@@ -5,6 +5,10 @@ export function selectAppointmentLock(db, appointmentId) {
     FOR UPDATE`;
 }
 
+export function selectAppointment(db, appointmentId) {
+  return db.appointments.findUnique({ where: { appointment_id: appointmentId } });
+}
+
 export function selectOverlapping(db, { doctorId, patientId, start, end }) {
   return db.appointments.findMany({
     where: {
@@ -42,4 +46,20 @@ export async function getAppointmentDetails(db, appointmentId) {
     }),
   ]);
   return { ...appointment, patient, doctor, treatments };
+}
+
+const OWNER_COLUMNS = ["patient_id", "doctor_id"];
+
+export function countFutureScheduledAppointments(db, {by, id, now = new Date() }) {
+  if (!OWNER_COLUMNS.includes(by)) {
+    throw new Error(`Невідоме поле власника прийому: ${by}`);
+  }
+
+  return db.appointments.count({
+    where: {
+      [by]: id,
+      status: "Заплановано",
+      appointment_date: { gt: now },
+    },
+  });
 }
