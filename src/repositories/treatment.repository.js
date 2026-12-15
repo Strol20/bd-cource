@@ -1,10 +1,3 @@
-export function lockAppointment(db, appointmentId) {
-  return db.$queryRaw`
-    SELECT appointment_id, status FROM appointments
-    WHERE appointment_id = ${appointmentId}
-    FOR UPDATE`;
-}
-
 export function lockTreatment(db, treatmentId) {
   return db.$queryRaw`
     SELECT treatment_id, status FROM treatments
@@ -37,6 +30,21 @@ export function insertTreatment(db, { appointmentId, type }) {
   });
 }
 
-export function updateTreatment(db, treatmentId, data) {
-  return db.treatments.update({ where: { treatment_id: treatmentId }, data });
+export function insertTreatments(db, appointmentId, treatments) {
+  return db.treatments.createMany({
+    data: treatments.map((t) => ({
+      appointment_id: appointmentId,
+      type: t.type,
+      status: "Заплановано",
+    })),
+  });
+}
+
+export function updateTreatment(db, treatmentId, {type, status} = {}) {
+  return db.treatments.update({ where: { treatment_id: treatmentId }, 
+    data: {
+      type,
+      status
+    } 
+  });
 }

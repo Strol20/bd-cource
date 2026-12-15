@@ -1,4 +1,11 @@
-export function searchDoctorsBySpecialization(db, specialization, { limit = 10, offset = 0 } = {}) {
+export function selectDoctorLock(db, doctorId) {
+  return db.$queryRaw`
+    SELECT doctor_id FROM doctors
+    WHERE doctor_id = ${doctorId} AND deleted_at IS NULL
+    FOR UPDATE`;
+}
+
+export function selectDoctorsBySpecialization(db, specialization, { limit = 10, offset = 0 } = {}) {
   return db.doctors.findMany({
     where: {
       deleted_at: null,
@@ -10,7 +17,7 @@ export function searchDoctorsBySpecialization(db, specialization, { limit = 10, 
   });
 }
 
-export function findActiveDoctor(db, doctorId) {
+export function selectActiveDoctor(db, doctorId) {
   return db.doctors.findFirst({
     where: { doctor_id: doctorId, deleted_at: null },
   });

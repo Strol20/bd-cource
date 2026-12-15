@@ -1,4 +1,4 @@
-export async function findDoctorDepartments(db, doctorId) {
+export async function selectDoctorDepartments(db, doctorId) {
   const links = await db.doctor_departments.findMany({ where: { doctor_id: doctorId } });
   return db.departments.findMany({
     where: { department_id: { in: links.map((l) => l.department_id) } },
@@ -6,7 +6,7 @@ export async function findDoctorDepartments(db, doctorId) {
   });
 }
 
-export async function findDepartmentDoctors(db, departmentId) {
+export async function selectDepartmentDoctors(db, departmentId) {
   const links = await db.doctor_departments.findMany({ where: { department_id: departmentId } });
   return db.doctors.findMany({
     where: { doctor_id: { in: links.map((l) => l.doctor_id) }, deleted_at: null },

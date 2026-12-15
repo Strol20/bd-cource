@@ -1,4 +1,11 @@
-export function searchPatientsByLastName(db, pattern, { limit = 10, offset = 0 } = {}) {
+export function selectPatientLock(db, patientId) {
+  return db.$queryRaw`
+    SELECT patient_id FROM patients
+    WHERE patient_id = ${patientId} AND deleted_at IS NULL
+    FOR UPDATE`;
+}
+
+export function selectPatientsByLastName(db, pattern, { limit = 10, offset = 0 } = {}) {
   return db.patients.findMany({
     where: {
       deleted_at: null,
@@ -10,7 +17,7 @@ export function searchPatientsByLastName(db, pattern, { limit = 10, offset = 0 }
   });
 }
 
-export function findActivePatient(db, patientId) {
+export function selectActivePatient(db, patientId) {
   return db.patients.findFirst({
     where: { patient_id: patientId, deleted_at: null },
   });
